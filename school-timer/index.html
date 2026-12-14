@@ -35,14 +35,59 @@
     line-height: 1;
     white-space: nowrap;
   }
+  #set-time {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    font: inherit;
+    font-size: 14px;
+  }
+  #target-input {
+    position: fixed;
+    top: 40px;
+    right: 8px;
+    font: inherit;
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
 <div id="time">0:00:00</div>
+<button id="set-time" type="button">Set time</button>
+<input id="target-input" type="time" hidden>
 <script>
   var DEFAULT_TARGET = { hour: 8, minute: 30 };
+  var TARGET_KEY = 'schoolTimer.target';
   var MINUTE_MS = 60 * 1000;
   var HOUR_MS = 60 * MINUTE_MS;
+
+  // Accepts only "HH:MM" (24-hour) with hour 0-23 and minute 0-59.
+  function parseTarget(text) {
+    var m = /^(\d{2}):(\d{2})$/.exec(text);
+    if (!m) return null;
+    var hour = Number(m[1]);
+    var minute = Number(m[2]);
+    if (hour > 23 || minute > 59) return null;
+    return { hour: hour, minute: minute };
+  }
+
+  function loadTarget() {
+    try {
+      return parseTarget(localStorage.getItem(TARGET_KEY)) || DEFAULT_TARGET;
+    } catch (e) {
+      return DEFAULT_TARGET;
+    }
+  }
+
+  function saveTarget(target) {
+    var hh = (target.hour < 10 ? '0' : '') + target.hour;
+    var mm = (target.minute < 10 ? '0' : '') + target.minute;
+    try {
+      localStorage.setItem(TARGET_KEY, hh + ':' + mm);
+    } catch (e) {
+      // Storage unavailable: the target still applies for this page view.
+    }
+  }
 
   function atTime(base, hour, minute) {
     var d = new Date(base.getTime());
@@ -83,14 +128,29 @@
     return 'red';
   }
 
+  var currentTarget = loadTarget();
+
   function render(now) {
-    var target = targetFor(now, DEFAULT_TARGET.hour, DEFAULT_TARGET.minute);
+    var target = targetFor(now, currentTarget.hour, currentTarget.minute);
     var diff = target.getTime() - now.getTime();
     document.getElementById('time').textContent = formatRemaining(diff);
     document.body.className = bandFor(diff);
   }
 
   if (typeof document !== 'undefined' && document.getElementById('time')) {
+    var setButton = document.getElementById('set-time');
+    var targetInput = document.getElementById('target-input');
+    setButton.addEventListener('click', function () {
+      targetInput.hidden = !targetInput.hidden;
+    });
+    targetInput.addEventListener('change', function () {
+      var target = parseTarget(targetInput.value);
+      if (!target) return;
+      currentTarget = target;
+      saveTarget(target);
+      targetInput.hidden = true;
+      render(new Date());
+    });
     render(new Date());
     setInterval(function () { render(new Date()); }, 1000);
   }
