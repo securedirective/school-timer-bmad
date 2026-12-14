@@ -23,11 +23,11 @@ context: ['_bmad-output/epic-initial-prototype/tickets/story-parent-sets-target-
 
 **Problem:** The page always targets 8:30am. A parent cannot change the target, and a reload forgets any change.
 
-**Approach:** Add a small visible "Set time" button in a corner. It opens a native time input. A valid change becomes the target at once and is saved in browser storage. On load the page restores the saved target, and falls back to the 8:30am default when nothing valid is stored.
+**Approach:** Show a small time input in a corner, always visible. A valid change becomes the target at once and is saved in browser storage. On load the page restores the saved target, and falls back to the 8:30am default when nothing valid is stored. The input shows the current target.
 
 ## Boundaries & Constraints
 
-**Always:** The page stays one standalone HTML file with no external dependencies. The "Set time" button is the only new control and is not start, pause or stop. The colour bands and the late count-up behave as in story 1.
+**Always:** The page stays one standalone HTML file with no external dependencies. The time input is the only new control and is not start, pause or stop. The colour bands and the late count-up behave as in story 1.
 
 **Never:** No change to the default 8:30am (E01-REQ-07) when nothing is stored. No new storage backend, no network calls, no account or login.
 
@@ -53,8 +53,8 @@ context: ['_bmad-output/epic-initial-prototype/tickets/story-parent-sets-target-
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `school-timer/index.html` -- add `parseTarget` (HH:MM string to `{hour, minute}` or null), `loadTarget`/`saveTarget` using `localStorage` key `schoolTimer.target` inside try/catch, a "Set time" button in a corner that reveals an `<input type="time">`, and make `render` use the stored target -- covers E01-REQ-08 to 10
-- [x] `school-timer/test.mjs` -- add matrix tests for each row above, using a stub storage in the sandbox; narrow the E01-REQ-06 markup check so only the Set time button and its time input are allowed -- covers the matrix rows
+- `school-timer/index.html` -- add `parseTarget` (HH:MM string to `{hour, minute}` or null), `loadTarget`/`saveTarget` using `localStorage` key `schoolTimer.target` inside try/catch, an always-visible corner `<input type="time">` that shows the current target, and make `render` use the stored target -- covers E01-REQ-08 to 10
+- [x] `school-timer/test.mjs` -- add matrix tests for each row above, using a stub storage in the sandbox; narrow the E01-REQ-06 markup check so only the time input is allowed -- covers the matrix rows
 
 **Acceptance Criteria:**
 - E01-REQ-08: WHEN a target time is set, the system shall use today unless that is more than 1 hour in the past, then 23 hours from now.
@@ -65,7 +65,7 @@ context: ['_bmad-output/epic-initial-prototype/tickets/story-parent-sets-target-
 
 - One target value drives everything: `render` reads the current target, so the setter only saves it and calls `render`. No second timer.
 - Storage format is `HH:MM` (24-hour), the same shape the time input returns, so no conversion layer is needed.
-- The time input is hidden until the button is pressed, keeping the child's screen free of controls.
+- The time input is always visible, so a change takes one tap. This is a deliberate user choice; it puts one control on the child-facing screen.
 
 ## Verification
 
@@ -73,7 +73,7 @@ context: ['_bmad-output/epic-initial-prototype/tickets/story-parent-sets-target-
 - `node --test school-timer/*.mjs` -- expected: all tests pass, 0 fail (the literal `node --test school-timer/` form fails on Node 24)
 
 **Manual checks (if no CLI):**
-- On the Android phone and iPad: press "Set time", enter a new time, and the reading recomputes; reload and the same target remains.
+- On the Android phone and iPad: change the time in the corner input, and the reading recomputes; reload and the same target remains.
 </frozen-after-approval>
 
 ## Implementation Notes

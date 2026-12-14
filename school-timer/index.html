@@ -35,16 +35,9 @@
     line-height: 1;
     white-space: nowrap;
   }
-  #set-time {
-    position: fixed;
-    top: 8px;
-    right: 8px;
-    font: inherit;
-    font-size: 14px;
-  }
   #target-input {
     position: fixed;
-    top: 40px;
+    top: 8px;
     right: 8px;
     font: inherit;
     font-size: 14px;
@@ -53,8 +46,7 @@
 </head>
 <body>
 <div id="time">0:00:00</div>
-<button id="set-time" type="button">Set time</button>
-<input id="target-input" type="time" hidden>
+<input id="target-input" type="time" aria-label="Target time">
 <script>
   var DEFAULT_TARGET = { hour: 8, minute: 30 };
   var TARGET_KEY = 'schoolTimer.target';
@@ -138,17 +130,14 @@
   }
 
   if (typeof document !== 'undefined' && document.getElementById('time')) {
-    var setButton = document.getElementById('set-time');
     var targetInput = document.getElementById('target-input');
-    setButton.addEventListener('click', function () {
-      targetInput.hidden = !targetInput.hidden;
-    });
+    targetInput.value = (currentTarget.hour < 10 ? '0' : '') + currentTarget.hour + ':' +
+      (currentTarget.minute < 10 ? '0' : '') + currentTarget.minute;
     targetInput.addEventListener('change', function () {
       var target = parseTarget(targetInput.value);
       if (!target) return;
       currentTarget = target;
       saveTarget(target);
-      targetInput.hidden = true;
       render(new Date());
     });
     render(new Date());

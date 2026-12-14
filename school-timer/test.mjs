@@ -12,7 +12,6 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fakeElement = () => ({
   textContent: '',
   className: '',
-  hidden: false,
   value: '',
   addEventListener() {},
   focus() {},
@@ -95,9 +94,10 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
   assert.equal(readingAt(at(8, 30, 0)), '0:00:00');
 });
 
-test('E01-REQ-06: the only controls are the Set time button and its time input', () => {
-  assert.equal(html.match(/<button[\s>]/gi).length, 1);
-  assert.match(html, /<button[^>]*>Set time<\/button>/);
+test('E01-REQ-06: the only control is the target time input', () => {
+  assert.doesNotMatch(html, /<button[\s>]/i);
+  assert.equal(html.match(/<input[\s>]/gi).length, 1);
+  assert.match(html, /<input id="target-input" type="time"/);
   assert.equal(html.match(/<input[\s>]/gi).length, 1);
   assert.match(html, /<input[^>]*type="time"/);
   assert.doesNotMatch(html, /<(select|textarea|a)[\s>]/i);

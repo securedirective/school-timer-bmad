@@ -19,7 +19,7 @@ risk: low
 
 ## Description
 
-A parent changes the target time while the countdown runs, and the page keeps that target after a reload. The child-facing display from story 1 does not change. Only a small "Set time" button, placed in a corner, is added for the parent.
+A parent changes the target time while the countdown runs, and the page keeps that target after a reload. The child-facing display from story 1 does not change. A small time input, always visible in a corner, is added for the parent.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ A parent changes the target time while the countdown runs, and the page keeps th
 ## Invariants & Boundaries
 
 - Binding invariants: none in the epic.
-- Must not change: the page must stay one standalone HTML file with no external dependencies. The "Set time" button is the only new control. It must not be a start, pause or stop control (E01-REQ-06), and it must not change the colour bands or the late count-up.
+- Must not change: the page must stay one standalone HTML file with no external dependencies. The time input is the only new control. It must not be a start, pause or stop control (E01-REQ-06), and it must not change the colour bands or the late count-up.
 - Must not change: the default 8:30am target from E01-REQ-07 still applies when nothing is stored.
 
 ## Verification
@@ -43,7 +43,7 @@ A parent changes the target time while the countdown runs, and the page keeps th
 | E01-REQ-10 | Set a target, reload the page | Same target restored | Node test with a stubbed storage; manual on device |
 | E01-REQ-07 | Nothing stored | Target is 8:30am | Existing test in `school-timer/test.mjs` |
 
-Verify: On the Android phone and the iPad, a parent presses "Set time", enters a new time, and the countdown recomputes. After a reload the same target is shown. A time more than 1 hour past moves the target to tomorrow.
+Verify: On the Android phone and the iPad, a parent changes the time in the corner input, and the countdown recomputes. After a reload the same target is shown. A time more than 1 hour past moves the target to tomorrow.
 
 ## References
 
@@ -52,4 +52,4 @@ Verify: On the Android phone and the iPad, a parent presses "Set time", enters a
 
 ## Notes
 
-- Decision: the parent uses a small visible "Set time" button in a corner. Chosen by the user; the epic does not name a control.
+- Decision: the parent uses a small, always-visible time input in a corner, not a button. Changed by the user from the earlier "Set time" button to save a tap; the epic does not name a control.
