@@ -1,0 +1,25 @@
+# One planned story per [[entry]], in build order. `id` is permanent, never reused.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Child sees time left as colour and digits"
+description = "A child loading the page sees the background colour and the large H:MM:SS countdown change as the target time approaches, on the Android phone and iPad."
+verify = "On the Android phone and the iPad, the page starts at the 8:30am default, shows green from 10 minutes, yellow under 10, red under 5, counts down in H:MM:SS, shows 0:00:00 at the target time, then shows a negative H:MM:SS count-up with a flashing red background."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-11", "E01-REQ-12"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Parent sets the target time and it persists"
+description = "A parent sets the target time while the countdown runs, and the page keeps that target after a reload."
+verify = "A parent sets a time, the countdown recomputes, the target moves to tomorrow when more than 1 hour has passed, and the page restores the same target after a reload."
+covers = ["E01-REQ-08", "E01-REQ-09", "E01-REQ-10"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
