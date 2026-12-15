@@ -33,24 +33,31 @@ const makeStorage = (initial = {}, { throws = false } = {}) => {
       guard();
       data[key] = String(value);
     },
+    removeItem: (key) => {
+      guard();
+      delete data[key];
+    },
   };
 };
 
 // The stub document returns null for #time unless timeElement is given. With
 // null, the page's bootstrap does not start the interval timer and the test
 // process can exit. Pass timeElement to exercise render() directly.
-const loadPage = ({ storage = makeStorage(), timeElement = null } = {}) => {
+const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} } = {}) => {
   const ctx = vm.createContext({
     document: {
       body: fakeElement(),
-      getElementById: (id) => (id === 'time' ? timeElement : fakeElement()),
+      getElementById: (id) => {
+        if (id === 'time') return timeElement;
+        return id in elements ? elements[id] : fakeElement();
+      },
     },
     localStorage: storage,
     setInterval: () => 0,
   });
   vm.runInContext(
     script +
-      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, loadTarget, saveTarget, DEFAULT_TARGET };',
+      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, DEFAULT_TARGET };',
     ctx,
   );
   return ctx.api;
@@ -94,12 +101,11 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
   assert.equal(readingAt(at(8, 30, 0)), '0:00:00');
 });
 
-test('E01-REQ-06: the only control is the target time input', () => {
-  assert.doesNotMatch(html, /<button[\s>]/i);
-  assert.equal(html.match(/<input[\s>]/gi).length, 1);
-  assert.match(html, /<input id="target-input" type="time"/);
-  assert.equal(html.match(/<input[\s>]/gi).length, 1);
-  assert.match(html, /<input[^>]*type="time"/);
+test('E01-REQ-06: controls are time inputs and the add/remove second timer buttons only', () => {
+  const buttons = html.match(/<button[^>]*>[^<]*<\/button>/gi) ?? [];
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) assert.doesNotMatch(b, /start|pause|stop|reset/i);
+  for (const input of html.match(/<input[^>]*>/gi)) assert.match(input, /type="time"/);
   assert.doesNotMatch(html, /<(select|textarea|a)[\s>]/i);
   assert.doesNotMatch(html, /https?:\/\//);
 });
@@ -125,7 +131,7 @@ test('E01-REQ-11: 4 minutes 12 seconds past target shows -0:04:12 and counts up'
 
 test('E01-REQ-12: past target uses the flashing late band', () => {
   assert.equal(bandAt(at(8, 34, 12)), 'late');
-  assert.match(html, /body\.late\s*\{[^}]*animation:/);
+  assert.match(html, /\.panel\.late\s*\{[^}]*animation:/);
 });
 
 // Compare as "HH:MM" strings: objects made inside the vm context have a
@@ -166,4 +172,36 @@ test('E01-REQ-09: render uses the loaded target and recomputes the reading for i
   });
   page.render(at(7, 0));
   assert.equal(timeElement.textContent, '1:15:00');
+});
+
+test('E02-REQ-04: each panel takes its band from its own target', () => {
+  const top = fakeElement();
+  const topTime = fakeElement();
+  const bottom = fakeElement();
+  const bottomTime = fakeElement();
+  const page = loadPage({
+    storage: makeStorage({ 'schoolTimer.target': '08:30', 'schoolTimer.target2': '09:00' }),
+    timeElement: topTime,
+    elements: { top, bottom, 'time-2': bottomTime },
+  });
+  // 8:25 is 5 minutes before the top target (yellow) and 35 minutes before the bottom one (green).
+  page.render(at(8, 25, 0));
+  assert.equal(top.className, 'panel yellow');
+  assert.equal(topTime.textContent, '0:05:00');
+  assert.equal(bottom.className, 'panel green');
+  assert.equal(bottomTime.textContent, '0:35:00');
+});
+
+test('E02-REQ-06: the second target is restored from storage and stays unset when absent', () => {
+  const storage = makeStorage({ 'schoolTimer.target2': '09:45' });
+  assert.equal(hm(loadPage({ storage }).loadSecondTarget()), '9:45');
+  assert.equal(loadPage({ storage: makeStorage() }).loadSecondTarget(), null);
+  assert.equal(loadPage({ storage: makeStorage({}, { throws: true }) }).loadSecondTarget(), null);
+});
+
+test('E02-REQ-07: removing the second target clears its storage key', () => {
+  const storage = makeStorage({ 'schoolTimer.target2': '09:45' });
+  loadPage({ storage }).saveSecondTarget(null);
+  assert.equal('schoolTimer.target2' in storage.data, false);
+  assert.doesNotThrow(() => loadPage({ storage: makeStorage({}, { throws: true }) }).saveSecondTarget(null));
 });
