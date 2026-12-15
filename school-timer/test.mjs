@@ -9,14 +9,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-const fakeElement = () => ({
-  textContent: '',
-  className: '',
-  value: '',
-  addEventListener() {},
-  appendChild() {},
-  focus() {},
-});
+const fakeElement = () => {
+  const listeners = {};
+  return {
+    textContent: '',
+    className: '',
+    value: '',
+    listeners,
+    addEventListener(type, fn) {
+      (listeners[type] ??= []).push(fn);
+    },
+    appendChild() {},
+    focus() {},
+  };
+};
+const fire = (el, type) => (el.listeners[type] ?? []).forEach((fn) => fn());
 
 // Stub localStorage. With throws=true every access throws, like a blocked store.
 const makeStorage = (initial = {}, { throws = false } = {}) => {
@@ -298,13 +305,45 @@ test('E02-REQ-08: malformed presets are dropped when loading', () => {
 
 test('E02-REQ-08: the name box shows the selected preset and clears with an empty selection', () => {
   const nameBox = fakeElement();
-  const storage = presetStorage({ 'schoolTimer.selectedPreset': 'Winter' });
-  const page = loadPage({ storage, elements: { 'preset-name': nameBox } });
-  page.syncControls();
+  const storage = presetStorage();
+  const page = loadPage({ storage, timeElement: fakeElement(), elements: { 'preset-name': nameBox } });
+  page.selectPreset('Winter');
   assert.equal(nameBox.value, 'Winter');
   page.selectPreset('');
   assert.equal(nameBox.value, '');
   assert.equal(storage.data['schoolTimer.selectedPreset'], '');
+});
+
+test('E02-REQ-13: typing a name clears the preset selection and keeps the typed text', () => {
+  const nameBox = fakeElement();
+  const presetSelect = fakeElement();
+  const storage = presetStorage({ 'schoolTimer.selectedPreset': 'Winter' });
+  loadPage({ storage, timeElement: fakeElement(), elements: { 'preset-name': nameBox, 'preset-select': presetSelect } });
+  assert.equal(nameBox.value, 'Winter');
+  nameBox.value = 'Bedtime';
+  fire(nameBox, 'input');
+  assert.equal(presetSelect.value, '');
+  assert.equal(storage.data['schoolTimer.selectedPreset'], '');
+  assert.equal(nameBox.value, 'Bedtime');
+});
+
+test('E02-REQ-13: changing a threshold clears the preset selection and keeps the typed name', () => {
+  const nameBox = fakeElement();
+  const presetSelect = fakeElement();
+  const yellow = fakeElement();
+  const storage = presetStorage({ 'schoolTimer.selectedPreset': 'Winter' });
+  loadPage({
+    storage,
+    timeElement: fakeElement(),
+    elements: { 'preset-name': nameBox, 'preset-select': presetSelect, 'yellow-input': yellow },
+  });
+  nameBox.value = 'Winter';
+  yellow.value = '12';
+  fire(yellow, 'change');
+  assert.equal(presetSelect.value, '');
+  assert.equal(storage.data['schoolTimer.selectedPreset'], '');
+  assert.equal(nameBox.value, 'Winter');
+  assert.equal(storage.data['schoolTimer.bands'].includes('"yellow":12'), true);
 });
 
 test('E02-REQ-14: saving two timers stores both targets and thresholds, and reload restores them', () => {

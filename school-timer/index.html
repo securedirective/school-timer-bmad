@@ -342,15 +342,15 @@
     document.getElementById('red-input-2').value = String(bands.second.red);
     document.getElementById('bottom').hidden = !secondShown;
     document.getElementById('add-second').hidden = secondShown;
-    document.getElementById('preset-name').value = selectedName;
   }
 
-  // Loads a preset's timers and stores the result. An empty name clears the selection.
+  // Loads a preset's timers and stores the result. An empty name clears the selection and the name box.
   // A one-timer preset hides the second timer but keeps the stored second target.
   function selectPreset(name) {
     if (name === '') {
       selectedName = '';
       saveSelectedName('');
+      document.getElementById('preset-name').value = '';
       syncControls();
       return true;
     }
@@ -373,9 +373,19 @@
     saveSecondShown(secondShown);
     selectedName = name;
     saveSelectedName(name);
+    document.getElementById('preset-name').value = name;
     syncControls();
     render(new Date());
     return true;
+  }
+
+  // Called when the timers or the name box change: the screen no longer matches the selected preset.
+  // The name box keeps its text so it can be saved as a new preset.
+  function deselectPreset() {
+    if (selectedName === '') return;
+    selectedName = '';
+    saveSelectedName('');
+    document.getElementById('preset-select').value = '';
   }
 
   function timerEntry(target, timerBands) {
@@ -434,7 +444,7 @@
       if (!presets.some(function (p) { return p.name === selectedName; })) selectedName = '';
       var none = document.createElement('option');
       none.value = '';
-      none.textContent = 'No preset';
+      none.textContent = '';
       presetSelect.appendChild(none);
       presets.forEach(function (p) {
         var option = document.createElement('option');
@@ -450,6 +460,7 @@
       if (!target) return;
       currentTarget = target;
       saveTarget(target);
+      deselectPreset();
       render(new Date());
     });
 
@@ -458,6 +469,7 @@
       if (!target) return;
       secondTarget = target;
       saveSecondTarget(target);
+      deselectPreset();
       render(new Date());
     });
 
@@ -477,6 +489,7 @@
         }
         bands[spec[1]][spec[2]] = minutes;
         saveBands(bands);
+        deselectPreset();
         render(new Date());
       });
     });
@@ -484,6 +497,8 @@
     presetSelect.addEventListener('change', function () {
       if (!selectPreset(presetSelect.value)) renderPresetList();
     });
+
+    presetName.addEventListener('input', deselectPreset);
 
     var presetMessage = byId('preset-message');
 
@@ -509,6 +524,7 @@
       saveSecondTarget(secondTarget);
       secondShown = true;
       saveSecondShown(true);
+      deselectPreset();
       syncControls();
       render(new Date());
     });
@@ -518,11 +534,13 @@
       saveSecondTarget(null);
       secondShown = false;
       saveSecondShown(false);
+      deselectPreset();
       syncControls();
       render(new Date());
     });
 
     renderPresetList();
+    presetName.value = selectedName;
     syncControls();
     render(new Date());
     setInterval(function () { render(new Date()); }, 1000);
