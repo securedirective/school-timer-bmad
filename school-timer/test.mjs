@@ -60,7 +60,7 @@ const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} }
   });
   vm.runInContext(
     script +
-      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, parseMinutes, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, loadBands, saveBands, loadPresets, selectPreset, syncControls, DEFAULT_TARGET };',
+      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, parseMinutes, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, loadBands, saveBands, loadPresets, selectPreset, savePreset, deletePreset, syncControls, DEFAULT_TARGET };',
     ctx,
   );
   return ctx.api;
@@ -106,8 +106,8 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
 
 test('E01-REQ-06: no start, pause, stop, or reset controls', () => {
   const buttons = html.match(/<button[^>]*>[^<]*<\/button>/gi) ?? [];
-  assert.equal(buttons.length, 2);
-  for (const b of buttons) assert.doesNotMatch(b, /start|pause|stop|reset/i);
+  assert.equal(buttons.length, 4);
+  for (const b of buttons) assert.doesNotMatch(b.match(/>([^<]*)<\/button>/i)[1], /start|pause|stop|reset/i);
   assert.doesNotMatch(html, /<(textarea|a)[\s>]/i);
   assert.doesNotMatch(html, /https?:\/\//);
 });
@@ -304,5 +304,49 @@ test('E02-REQ-08: the name box shows the selected preset and clears with an empt
   assert.equal(nameBox.value, 'Winter');
   page.selectPreset('');
   assert.equal(nameBox.value, '');
+  assert.equal(storage.data['schoolTimer.selectedPreset'], '');
+});
+
+test('E02-REQ-14: saving two timers stores both targets and thresholds, and reload restores them', () => {
+  const storage = makeStorage({
+    'schoolTimer.target': '07:15',
+    'schoolTimer.target2': '09:00',
+    'schoolTimer.secondShown': 'true',
+    'schoolTimer.bands': JSON.stringify({ top: { yellow: 12, red: 4 }, second: { yellow: 8, red: 3 } }),
+  });
+  assert.equal(loadPage({ storage }).savePreset('Morning'), true);
+  const saved = loadPage({ storage }).loadPresets().find((p) => p.name === 'Morning');
+  assert.deepEqual(plain(saved.timers), [
+    { hour: 7, minute: 15, bands: { yellow: 12, red: 4 } },
+    { hour: 9, minute: 0, bands: { yellow: 8, red: 3 } },
+  ]);
+  assert.equal(storage.data['schoolTimer.selectedPreset'], 'Morning');
+});
+
+test('E02-REQ-14: while the second timer is hidden a save keeps only the top timer, and a same-name save overwrites', () => {
+  const storage = presetStorage({
+    'schoolTimer.target': '07:15',
+    'schoolTimer.target2': '09:45',
+    'schoolTimer.secondShown': 'false',
+  });
+  loadPage({ storage }).savePreset('Short');
+  const presets = loadPage({ storage }).loadPresets();
+  assert.equal(presets.filter((p) => p.name === 'Short').length, 1);
+  assert.equal(presets.find((p) => p.name === 'Short').timers.length, 1);
+  assert.equal(presets.find((p) => p.name === 'Short').timers[0].hour, 7);
+  assert.equal(presets.find((p) => p.name === 'Winter').timers.length, 2);
+});
+
+test('E02-REQ-12: an empty name saves nothing', () => {
+  const storage = presetStorage();
+  const before = storage.data['schoolTimer.presets'];
+  assert.equal(loadPage({ storage }).savePreset(''), false);
+  assert.equal(storage.data['schoolTimer.presets'], before);
+});
+
+test('E02-REQ-16: deleting the selected preset removes it, clears the selection, and survives reload', () => {
+  const storage = presetStorage({ 'schoolTimer.selectedPreset': 'Winter' });
+  loadPage({ storage }).deletePreset('Winter');
+  assert.deepEqual(plain(loadPage({ storage }).loadPresets().map((p) => p.name)), ['Short']);
   assert.equal(storage.data['schoolTimer.selectedPreset'], '');
 });

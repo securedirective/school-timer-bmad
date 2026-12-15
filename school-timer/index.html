@@ -69,6 +69,7 @@
   }
   .preset-bar input, .preset-bar select { font: inherit; font-size: 14px; }
   .preset-name { flex: 1 1 0; min-width: 0; }
+  .preset-message { color: #900; white-space: nowrap; }
   .controls {
     position: absolute;
     top: 8px;
@@ -86,6 +87,9 @@
 <div id="preset-bar" class="preset-bar">
   <input id="preset-name" class="preset-name" type="text" aria-label="Preset name">
   <select id="preset-select" aria-label="Preset"></select>
+  <button id="save-preset" type="button">Save</button>
+  <button id="delete-preset" type="button">Delete</button>
+  <span id="preset-message" class="preset-message" role="status"></span>
 </div>
 <div id="top" class="panel">
   <div id="time" class="time">0:00:00</div>
@@ -374,6 +378,47 @@
     return true;
   }
 
+  function timerEntry(target, timerBands) {
+    return { hour: target.hour, minute: target.minute, yellow: timerBands.yellow, red: timerBands.red };
+  }
+
+  // The stored presets except the one named name, in the flat format that loadPresets reads.
+  function presetsExcept(name) {
+    return loadPresets().filter(function (p) { return p.name !== name; }).map(function (p) {
+      return { name: p.name, timers: p.timers.map(function (t) { return timerEntry(t, t.bands); }) };
+    });
+  }
+
+  function storePresets(list) {
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+    } catch (e) {
+      // Storage unavailable: the preset is not kept after this page view.
+    }
+  }
+
+  // Stores the current timers under name, replacing a preset with the same name.
+  // While the second timer is hidden only the top timer is saved. An empty name saves nothing.
+  function savePreset(name) {
+    if (name === '') return false;
+    var timers = [timerEntry(currentTarget, bands.top)];
+    if (secondShown && secondTarget) timers.push(timerEntry(secondTarget, bands.second));
+    var list = presetsExcept(name);
+    list.push({ name: name, timers: timers });
+    storePresets(list);
+    selectedName = name;
+    saveSelectedName(name);
+    return true;
+  }
+
+  // Removes the named preset from storage. The timers on screen are left as they are.
+  function deletePreset(name) {
+    if (name === '') return;
+    storePresets(presetsExcept(name));
+    selectedName = '';
+    saveSelectedName('');
+  }
+
   if (typeof document !== 'undefined' && document.getElementById('time')) {
     var byId = function (id) { return document.getElementById(id); };
     var targetInput = byId('target-input');
@@ -438,6 +483,25 @@
 
     presetSelect.addEventListener('change', function () {
       if (!selectPreset(presetSelect.value)) renderPresetList();
+    });
+
+    var presetMessage = byId('preset-message');
+
+    byId('save-preset').addEventListener('click', function () {
+      if (!savePreset(presetName.value.trim())) {
+        presetMessage.textContent = 'Type a name to save the preset.';
+        return;
+      }
+      presetMessage.textContent = '';
+      renderPresetList();
+      syncControls();
+    });
+
+    byId('delete-preset').addEventListener('click', function () {
+      deletePreset(selectedName);
+      presetMessage.textContent = '';
+      renderPresetList();
+      syncControls();
     });
 
     addButton.addEventListener('click', function () {
