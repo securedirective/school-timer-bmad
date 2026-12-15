@@ -44,20 +44,7 @@
     line-height: 1;
     white-space: nowrap;
   }
-  .remove-second {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    font: inherit;
-    font-size: 14px;
-  }
-  .add-second {
-    position: fixed;
-    bottom: 8px;
-    left: 8px;
-    font: inherit;
-    font-size: 14px;
-  }
+  .timer-2-toggle[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #555; }
   .preset-bar {
     display: flex;
     gap: 8px;
@@ -89,6 +76,7 @@
   <select id="preset-select" aria-label="Preset"></select>
   <button id="save-preset" type="button">Save</button>
   <button id="delete-preset" type="button">Delete</button>
+  <button id="timer-2-toggle" class="timer-2-toggle" type="button" aria-pressed="false">Timer #2</button>
   <span id="preset-message" class="preset-message" role="status"></span>
 </div>
 <div id="top" class="panel">
@@ -106,9 +94,7 @@
     <input id="yellow-input-2" class="bands" type="text" inputmode="numeric" aria-label="Yellow minutes, bottom timer">
     <input id="red-input-2" class="bands" type="text" inputmode="numeric" aria-label="Red minutes, bottom timer">
   </div>
-  <button id="remove-second" class="remove-second" type="button">Remove second timer</button>
 </div>
-<button id="add-second" class="add-second" type="button">Add second timer</button>
 <script>
   var DEFAULT_TARGET = { hour: 8, minute: 30 };
   var DEFAULT_BANDS = { yellow: 10, red: 5 };
@@ -341,7 +327,7 @@
     document.getElementById('yellow-input-2').value = String(bands.second.yellow);
     document.getElementById('red-input-2').value = String(bands.second.red);
     document.getElementById('bottom').hidden = !secondShown;
-    document.getElementById('add-second').hidden = secondShown;
+    document.getElementById('timer-2-toggle').setAttribute('aria-pressed', String(secondShown));
   }
 
   // Loads a preset's timers and stores the result. An empty name clears the selection and the name box.
@@ -433,8 +419,7 @@
     var byId = function (id) { return document.getElementById(id); };
     var targetInput = byId('target-input');
     var secondInput = byId('target-input-2');
-    var addButton = byId('add-second');
-    var removeButton = byId('remove-second');
+    var toggleButton = byId('timer-2-toggle');
     var presetSelect = byId('preset-select');
     var presetName = byId('preset-name');
 
@@ -519,21 +504,18 @@
       syncControls();
     });
 
-    addButton.addEventListener('click', function () {
-      secondTarget = { hour: currentTarget.hour, minute: currentTarget.minute };
-      saveSecondTarget(secondTarget);
-      secondShown = true;
-      saveSecondShown(true);
-      deselectPreset();
-      syncControls();
-      render(new Date());
-    });
-
-    removeButton.addEventListener('click', function () {
-      secondTarget = null;
-      saveSecondTarget(null);
-      secondShown = false;
-      saveSecondShown(false);
+    toggleButton.addEventListener('click', function () {
+      if (secondShown) {
+        secondTarget = null;
+        saveSecondTarget(null);
+        secondShown = false;
+        saveSecondShown(false);
+      } else {
+        secondTarget = { hour: currentTarget.hour, minute: currentTarget.minute };
+        saveSecondTarget(secondTarget);
+        secondShown = true;
+        saveSecondShown(true);
+      }
       deselectPreset();
       syncControls();
       render(new Date());

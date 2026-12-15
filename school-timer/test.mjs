@@ -19,6 +19,10 @@ const fakeElement = () => {
     addEventListener(type, fn) {
       (listeners[type] ??= []).push(fn);
     },
+    attributes: {},
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+    },
     appendChild() {},
     focus() {},
   };
@@ -113,7 +117,7 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
 
 test('E01-REQ-06: no start, pause, stop, or reset controls', () => {
   const buttons = html.match(/<button[^>]*>[^<]*<\/button>/gi) ?? [];
-  assert.equal(buttons.length, 4);
+  assert.equal(buttons.length, 3);
   for (const b of buttons) assert.doesNotMatch(b.match(/>([^<]*)<\/button>/i)[1], /start|pause|stop|reset/i);
   assert.doesNotMatch(html, /<(textarea|a)[\s>]/i);
   assert.doesNotMatch(html, /https?:\/\//);
@@ -388,4 +392,26 @@ test('E02-REQ-16: deleting the selected preset removes it, clears the selection,
   loadPage({ storage }).deletePreset('Winter');
   assert.deepEqual(plain(loadPage({ storage }).loadPresets().map((p) => p.name)), ['Short']);
   assert.equal(storage.data['schoolTimer.selectedPreset'], '');
+});
+
+test('E02-REQ-06: Timer #2 shows the bottom timer with the top target and reports it pressed', () => {
+  const toggle = fakeElement();
+  const storage = makeStorage({ 'schoolTimer.target': '07:45' });
+  loadPage({ storage, timeElement: fakeElement(), elements: { 'timer-2-toggle': toggle } });
+  assert.equal(toggle.attributes['aria-pressed'], 'false');
+  fire(toggle, 'click');
+  assert.equal(storage.data['schoolTimer.target2'], '07:45');
+  assert.equal(storage.data['schoolTimer.secondShown'], 'true');
+  assert.equal(toggle.attributes['aria-pressed'], 'true');
+});
+
+test('E02-REQ-06: Timer #2 hides the bottom timer, clears its target, and reports it unpressed', () => {
+  const toggle = fakeElement();
+  const storage = makeStorage({ 'schoolTimer.target2': '09:00', 'schoolTimer.secondShown': 'true' });
+  loadPage({ storage, timeElement: fakeElement(), elements: { 'timer-2-toggle': toggle } });
+  assert.equal(toggle.attributes['aria-pressed'], 'true');
+  fire(toggle, 'click');
+  assert.equal('schoolTimer.target2' in storage.data, false);
+  assert.equal(storage.data['schoolTimer.secondShown'], 'false');
+  assert.equal(toggle.attributes['aria-pressed'], 'false');
 });
