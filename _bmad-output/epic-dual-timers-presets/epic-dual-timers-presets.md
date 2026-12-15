@@ -49,7 +49,7 @@ None. This is a personal prototype with no measured target.
 - **E02-REQ-09 — Preset text:** WHEN the parent enters preset text, the page shall read an optional name, then one to two timers written as `HH:MM` with optional `,yellow,red` minutes, separated by ` / `.
 - **E02-REQ-10 — Load preset:** WHEN the parent selects a preset, the page shall set each timer's target time and thresholds from that preset and show one or two timers to match.
 - **E02-REQ-11 — Default thresholds:** IF a timer's yellow or red value is omitted, THEN the page shall use 10 minutes for yellow and 5 minutes for red.
-- **E02-REQ-12 — Reject bad text:** IF preset text has an invalid time, a threshold that is not a whole number of minutes, or more than two timers, THEN the page shall refuse to save the preset and name the problem.
+- **E02-REQ-12 — Reject bad text:** IF preset text has an invalid time, a threshold that is not a whole number of minutes, a yellow value less than its red value, or more than two timers, THEN the page shall refuse to save the preset and name the problem.
 - **E02-REQ-13 — Hide second timer:** WHEN a one-timer preset loads, the page shall hide the second timer and keep its stored values.
 - **E02-REQ-14 — Save preset:** WHEN the parent saves the current timers with a name, the page shall create a preset from their target times and thresholds.
 - **E02-REQ-15 — Rename preset:** WHEN the parent renames a preset, the page shall keep its timers and thresholds under the new name.
@@ -87,6 +87,6 @@ None. This is a personal prototype with no measured target.
 - Decision: 2026-12-14, one epic covering dual timers and presets, not two. Chosen by the user.
 - Decision: 2026-12-14, this epic supersedes the page-wide colour rules E01-REQ-01 to E01-REQ-03 and E01-REQ-12. Each timer colours its own half. The built E01 stories are unchanged and are the baseline.
 - Decision: 2026-12-14, a one-timer preset hides the second timer rather than clearing its target.
-- Assumption: thresholds are whole minutes, and yellow is always more than red.
-- Assumption: the page is built on the existing `index.html` in `school-timer/`, which the E01 stories already built.
-- Assumption: the preset selector shows the name, and an unnamed preset appears by its time text.
+- Decision: 2026-12-14, thresholds are whole minutes, and yellow must be greater than or equal to red. A preset with yellow below red is refused (E02-REQ-12). Confirmed by the user.
+- Decision: 2026-12-14, the page is built on the existing `school-timer/index.html`. Confirmed by the user.
+- Decision: 2026-12-14, the preset selector shows the preset name, and an unnamed preset appears by its time text. Confirmed by the user.
