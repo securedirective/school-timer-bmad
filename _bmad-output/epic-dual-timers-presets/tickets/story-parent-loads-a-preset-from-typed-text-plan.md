@@ -3,7 +3,7 @@ title: 'Parent loads a preset from typed text'
 type: feature # feature | bugfix | refactor | chore
 ticket: '2'
 created: '2026-12-14'
-status: draft # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: in-review # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: 'a0ee62940680974fc094e99913a6f6da4238bd20' # the commit the work starts from, set before any code change
 route: 'full' # oneshot | full — set by step-02
 route_source: 'auto' # pinned | auto — set with route by step-02
@@ -62,12 +62,12 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `school-timer/index.html` -- make `bandFor` take yellow and red minutes with defaults 10 and 5 -- E02-REQ-05, E02-REQ-11
-- [ ] `school-timer/index.html` -- add pure `parsePreset(text)` returning `{ name, timers }` or `{ error }`, following the I/O matrix; the name is the first segment only when it is not a timer spec -- E02-REQ-09, E02-REQ-11, E02-REQ-12
-- [ ] `school-timer/index.html` -- add a preset bar above the timer panels with a text box, an "Add preset" button, and a selector; store the preset list under a new key and show the parse error on the page without saving -- E02-REQ-08, E02-REQ-09, E02-REQ-12
-- [ ] `school-timer/index.html` -- on selecting a preset, set each timer's target and thresholds, show or hide the second panel, and persist the loaded state -- E02-REQ-10, E02-REQ-13, E02-REQ-06
-- [ ] `school-timer/index.html` -- render each panel with its own yellow and red thresholds -- E02-REQ-05
-- [ ] `school-timer/test.mjs` -- unit-test `parsePreset` for each row of the I/O matrix, `bandFor` with custom thresholds, and selecting a one-timer preset keeping the stored second target -- E02-REQ-05, E02-REQ-09, E02-REQ-10, E02-REQ-12, E02-REQ-13
+- [x] `school-timer/index.html` -- make `bandFor` take yellow and red minutes with defaults 10 and 5 -- E02-REQ-05, E02-REQ-11
+- [x] `school-timer/index.html` -- add pure `parsePreset(text)` returning `{ name, timers }` or `{ error }`, following the I/O matrix; the name is the first segment only when it is not a timer spec -- E02-REQ-09, E02-REQ-11, E02-REQ-12
+- [x] `school-timer/index.html` -- add a preset bar above the timer panels with a text box, an "Add preset" button, and a selector; store the preset list under a new key and show the parse error on the page without saving -- E02-REQ-08, E02-REQ-09, E02-REQ-12
+- [x] `school-timer/index.html` -- on selecting a preset, set each timer's target and thresholds, show or hide the second panel, and persist the loaded state -- E02-REQ-10, E02-REQ-13, E02-REQ-06
+- [x] `school-timer/index.html` -- render each panel with its own yellow and red thresholds -- E02-REQ-05
+- [x] `school-timer/test.mjs` -- unit-test `parsePreset` for each row of the I/O matrix, `bandFor` with custom thresholds, and selecting a one-timer preset keeping the stored second target -- E02-REQ-05, E02-REQ-09, E02-REQ-10, E02-REQ-12, E02-REQ-13
 
 **Acceptance Criteria:**
 - E02-REQ-05: WHILE a timer runs, the page shall use that timer's yellow and red thresholds for its colour bands.
