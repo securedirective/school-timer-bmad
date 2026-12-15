@@ -1,0 +1,37 @@
+# One planned story per [[entry]], in build order. `id` is permanent, never reused.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Parent sees two stacked timers with their own colours"
+description = "A parent sees one or two timers stacked top and bottom, each with its own target time and colour bands, and both are restored after a reload."
+verify = "On the Android phone and the iPad, with two timers defined, both show stacked on the screen without scrolling, each colours its own half from its own target, and both targets are still there after a reload. With one timer defined, it fills the screen."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-06", "E02-REQ-07"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Parent loads a preset from typed text"
+description = "A parent types a preset as text, picks it from the selector at the top, and the timers load its times and thresholds."
+verify = "On the Android phone and the iPad, the parent types Bedtime / 21:00,30,1 / 21:30,15,1, selects it, and sees two timers with those times and thresholds. A one-timer preset hides the second timer. Entering 21:00,abc shows an error and saves nothing."
+covers = ["E02-REQ-05", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Parent saves, renames, and deletes presets"
+description = "A parent saves the current timers as a named preset, renames it, or deletes it, and the list survives a reload."
+verify = "On the Android phone and the iPad, the parent saves the current timers as a preset, renames it, deletes another, and after a reload the list shows the saved and renamed presets, with the deleted one gone."
+covers = ["E02-REQ-14", "E02-REQ-15", "E02-REQ-16", "E02-REQ-17"]
+after = [2]
+hitl = false
+risk = "low"
+refine = true
