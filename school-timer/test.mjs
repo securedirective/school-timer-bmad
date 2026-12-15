@@ -267,6 +267,25 @@ test('E02-REQ-11: bandFor uses custom thresholds in whole minutes', () => {
   assert.equal(bandFor(15 * MIN, 15, 5), 'green');
 });
 
+test('E02-REQ-11: yellow below red skips yellow without error, going from green to red', () => {
+  const bands = [];
+  for (let m = 1; m <= 20; m++) bands.push(bandFor(m * MIN, 5, 10));
+  assert.equal(bands.includes('yellow'), false);
+  assert.equal(bandFor(7 * MIN, 5, 10), 'green');
+  assert.equal(bandFor(3 * MIN, 5, 10), 'red');
+});
+
+test('E02-REQ-06: a stored second-timer-shown flag without a second target keeps the bottom panel hidden', () => {
+  const elements = { bottom: fakeElement(), 'timer-2-toggle': fakeElement() };
+  loadPage({
+    storage: makeStorage({ 'schoolTimer.secondShown': 'true' }),
+    timeElement: fakeElement(),
+    elements,
+  });
+  assert.equal(elements.bottom.hidden, true);
+  assert.equal(elements['timer-2-toggle'].attributes['aria-pressed'], 'false');
+});
+
 test('E02-REQ-08: selecting a two-timer preset loads both timers, thresholds, and shows the second', () => {
   const storage = presetStorage();
   const page = loadPage({ storage, timeElement: fakeElement() });
@@ -380,11 +399,19 @@ test('E02-REQ-14: while the second timer is hidden a save keeps only the top tim
   assert.equal(presets.find((p) => p.name === 'Winter').timers.length, 2);
 });
 
-test('E02-REQ-12: an empty name saves nothing', () => {
+test('E02-REQ-12: an empty or blank name saves nothing', () => {
   const storage = presetStorage();
   const before = storage.data['schoolTimer.presets'];
   assert.equal(loadPage({ storage }).savePreset(''), false);
+  assert.equal(loadPage({ storage }).savePreset('   '), false);
   assert.equal(storage.data['schoolTimer.presets'], before);
+});
+
+test('E02-REQ-12: the saved name is trimmed', () => {
+  const storage = presetStorage();
+  assert.equal(loadPage({ storage }).savePreset('  Bedtime  '), true);
+  assert.equal(loadPage({ storage }).loadPresets().some((p) => p.name === 'Bedtime'), true);
+  assert.equal(storage.data['schoolTimer.selectedPreset'], 'Bedtime');
 });
 
 test('E02-REQ-16: deleting the selected preset removes it, clears the selection, and survives reload', () => {
