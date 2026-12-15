@@ -48,7 +48,7 @@ None. This is a personal prototype with no measured target.
 - **E02-REQ-08 — Preset bar:** WHILE the page is open, the page shall show a preset bar at the top, outside the timer area, with a name text box and a preset selector.
 - **E02-REQ-09 — Name shows selection:** WHILE a preset is selected, the page shall show that preset's name in the name text box.
 - **E02-REQ-10 — Load preset:** WHEN the parent selects a preset, the page shall set each timer's target time and thresholds from that preset and show one or two timers to match.
-- **E02-REQ-11 — Select thresholds:** WHILE a timer's panel is shown, the page shall let the parent select that timer's yellow and red thresholds, in whole minutes, from controls inside that timer's panel. IF a timer has no yellow or red value stored, THEN the page shall start it at 10 minutes for yellow and 5 minutes for red.
+- **E02-REQ-11 — Select thresholds:** WHILE a timer's panel is shown, the page shall let the parent set that timer's yellow and red thresholds, as whole minutes typed into text boxes inside that timer's panel. IF a timer has no yellow or red value stored, THEN the page shall start it at 10 minutes for yellow and 5 minutes for red.
 - **E02-REQ-12 — Name required:** IF the parent presses save with an empty name, THEN the page shall save nothing and ask for a name.
 - **E02-REQ-13 — Hide second timer:** WHEN a one-timer preset loads, the page shall hide the second timer and keep its stored values.
 - **E02-REQ-14 — Save current timers:** WHEN the parent presses save with a name, the page shall save the current timers, one or two, with their target times and thresholds, as a preset under that name.
@@ -94,4 +94,4 @@ None. This is a personal prototype with no measured target.
 
 ## Open questions
 
-- Threshold control: E02-REQ-11 leaves the control type open (for example, a select of whole-minute values, or number inputs). This draft does not fix it. Confirm which control to use.
+(none)

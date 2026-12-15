@@ -3,7 +3,7 @@ title: 'Parent sees two stacked timers with their own colours'
 type: feature # feature | bugfix | refactor | chore
 ticket: '1'
 created: '2026-12-14'
-status: built # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: done # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: '991ec4a' # the commit the work starts from, set before any code change
 route: 'full' # oneshot | full — set by step-02
 route_source: 'auto' # pinned | auto — set with route by step-02
