@@ -23,7 +23,7 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 
 **Problem:** The timers have fixed colour bands, and a parent cannot load a saved two-timer preset with its own thresholds on a phone.
 
-**Approach:** Add a preset bar at the top of the page with a name text box and a preset selector. Selecting a preset loads its timers, their target times and thresholds, and shows or hides the second timer. The name box shows the selected preset's name. Saving presets is story 3.
+**Approach:** Add a preset bar at the top of the page with a name text box and a preset selector. Selecting a preset loads its timers, their target times and thresholds, and shows or hides the second timer. The name box shows the selected preset's name. Each timer's panel has yellow and red threshold controls, in whole minutes, that change that timer's colour bands. Saving presets is story 3.
 
 ## Boundaries & Constraints
 
@@ -39,6 +39,7 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 | E02-REQ-09 | Name shows selection | `Bedtime` selected | Name box shows `Bedtime` | No error expected |
 | E02-REQ-13 | Select a one-timer preset | Stored preset `Morning`: 08:30; second timer previously 09:45 | Second panel hidden; stored `schoolTimer.target2` still 09:45 | No error expected |
 | E02-REQ-11 | Missing thresholds | Stored timer with no yellow or red | Yellow 10, red 5 for that timer | No error expected |
+| E02-REQ-11 | Select thresholds in a panel | Parent changes one timer's yellow or red control | That timer's colour bands change; the other timer is unchanged; value saved to storage | Non-whole or out-of-range value: control keeps its last valid value |
 | E02-REQ-05 | Own thresholds | Two timers with different thresholds | Each panel colours from its own yellow and red | No error expected |
 | E02-REQ-08 | Selector position | Page open | Name box and selector sit in a bar above both timer panels, outside the timer area | No error expected |
 | E02-REQ-10 | Reload with a selected preset | Preset list and selected preset stored | Selector lists the presets; the selected preset's timers are restored | Storage blocked: empty list, defaults, as today |
