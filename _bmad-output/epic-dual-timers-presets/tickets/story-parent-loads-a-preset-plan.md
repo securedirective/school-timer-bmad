@@ -3,7 +3,7 @@ title: 'Parent selects a preset to load its timers'
 type: feature # feature | bugfix | refactor | chore
 ticket: '2'
 created: '2026-12-14'
-status: built # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: done # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: 'a0ee62940680974fc094e99913a6f6da4238bd20' # the commit the work starts from, set before any code change
 route: 'full' # oneshot | full — set by step-02
 route_source: 'auto' # pinned | auto — set with route by step-02

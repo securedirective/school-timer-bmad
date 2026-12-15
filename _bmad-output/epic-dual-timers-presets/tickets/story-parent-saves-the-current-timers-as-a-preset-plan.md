@@ -3,7 +3,7 @@ title: 'Parent saves the current timers as a preset'
 type: feature # feature | bugfix | refactor | chore
 ticket: '3'
 created: '2026-12-14'
-status: built # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: done # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: 'f0bd55c5fe108ddde45d18bbe01fc99159fca47c' # the commit the work starts from, set before any code change
 route: 'oneshot' # oneshot | full — set by step-02
 route_source: 'pinned' # pinned | auto — set with route by step-02
