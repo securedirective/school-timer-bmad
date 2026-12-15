@@ -3,7 +3,7 @@ title: 'Parent sees two stacked timers with their own colours'
 type: feature # feature | bugfix | refactor | chore
 ticket: '1'
 created: '2026-12-14'
-status: done # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: built # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: '991ec4a' # the commit the work starts from, set before any code change
 route: 'full' # oneshot | full — set by step-02
 route_source: 'auto' # pinned | auto — set with route by step-02
@@ -57,10 +57,10 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `school-timer/index.html` -- replace the single `#time` with two panels, top and bottom, each half the height, each with its own countdown and band class -- E02-REQ-01, E02-REQ-02, E02-REQ-04
-- [ ] `school-timer/index.html` -- add a second target input and store it under `schoolTimer.target2`, with a loader that returns null (not the default) when unset -- E02-REQ-03, E02-REQ-06, E02-REQ-07
-- [ ] `school-timer/index.html` -- hide the bottom panel and let the top panel fill the screen when no second target is set -- E02-REQ-07
-- [ ] `school-timer/test.mjs` -- point render tests at panels, and add cases for per-panel bands, second-target restore, and the single-panel case -- E02-REQ-04, E02-REQ-06, E02-REQ-07
+- [x] `school-timer/index.html` -- replace the single `#time` with two panels, top and bottom, each half the height, each with its own countdown and band class -- E02-REQ-01, E02-REQ-02, E02-REQ-04
+- [x] `school-timer/index.html` -- add a second target input and store it under `schoolTimer.target2`, with a loader that returns null (not the default) when unset -- E02-REQ-03, E02-REQ-06, E02-REQ-07
+- [x] `school-timer/index.html` -- hide the bottom panel and let the top panel fill the screen when no second target is set -- E02-REQ-07
+- [x] `school-timer/test.mjs` -- point render tests at panels, and add cases for per-panel bands, second-target restore, and the single-panel case -- E02-REQ-04, E02-REQ-06, E02-REQ-07
 
 **Acceptance Criteria:**
 - E02-REQ-01: WHEN two targets are set, the page shall show two panels stacked top and bottom, each using half the screen height.

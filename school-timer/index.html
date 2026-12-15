@@ -51,9 +51,16 @@
     font: inherit;
     font-size: 14px;
   }
-  .remove-second, .add-second {
+  .remove-second {
     position: absolute;
     top: 8px;
+    left: 8px;
+    font: inherit;
+    font-size: 14px;
+  }
+  .add-second {
+    position: fixed;
+    bottom: 8px;
     left: 8px;
     font: inherit;
     font-size: 14px;
@@ -172,15 +179,15 @@
       (target.minute < 10 ? '0' : '') + target.minute;
   }
 
+  var currentTarget = loadTarget();
+  var secondTarget = loadSecondTarget();
+
   function renderPanel(panelEl, timeEl, target, now) {
     var end = targetFor(now, target.hour, target.minute);
     var diff = end.getTime() - now.getTime();
     timeEl.textContent = formatRemaining(diff);
     panelEl.className = 'panel ' + bandFor(diff);
   }
-
-  var currentTarget = loadTarget();
-  var secondTarget = loadSecondTarget();
 
   function render(now) {
     renderPanel(document.getElementById('top'), document.getElementById('time'), currentTarget, now);

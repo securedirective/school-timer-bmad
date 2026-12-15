@@ -42,7 +42,8 @@ const makeStorage = (initial = {}, { throws = false } = {}) => {
 
 // The stub document returns null for #time unless timeElement is given. With
 // null, the page's bootstrap does not start the interval timer and the test
-// process can exit. Pass timeElement to exercise render() directly.
+// process can exit. Pass timeElement to exercise render() directly, and
+// elements to supply the panel elements by id.
 const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} } = {}) => {
   const ctx = vm.createContext({
     document: {
@@ -174,22 +175,24 @@ test('E01-REQ-09: render uses the loaded target and recomputes the reading for i
   assert.equal(timeElement.textContent, '1:15:00');
 });
 
+const fakePanels = () => ({
+  elements: { top: fakeElement(), bottom: fakeElement(), 'time-2': fakeElement() },
+});
+
 test('E02-REQ-04: each panel takes its band from its own target', () => {
-  const top = fakeElement();
+  const { elements } = fakePanels();
   const topTime = fakeElement();
-  const bottom = fakeElement();
-  const bottomTime = fakeElement();
   const page = loadPage({
     storage: makeStorage({ 'schoolTimer.target': '08:30', 'schoolTimer.target2': '09:00' }),
     timeElement: topTime,
-    elements: { top, bottom, 'time-2': bottomTime },
+    elements,
   });
   // 8:25 is 5 minutes before the top target (yellow) and 35 minutes before the bottom one (green).
   page.render(at(8, 25, 0));
-  assert.equal(top.className, 'panel yellow');
+  assert.equal(elements.top.className, 'panel yellow');
   assert.equal(topTime.textContent, '0:05:00');
-  assert.equal(bottom.className, 'panel green');
-  assert.equal(bottomTime.textContent, '0:35:00');
+  assert.equal(elements.bottom.className, 'panel green');
+  assert.equal(elements['time-2'].textContent, '0:35:00');
 });
 
 test('E02-REQ-06: the second target is restored from storage and stays unset when absent', () => {
@@ -197,6 +200,13 @@ test('E02-REQ-06: the second target is restored from storage and stays unset whe
   assert.equal(hm(loadPage({ storage }).loadSecondTarget()), '9:45');
   assert.equal(loadPage({ storage: makeStorage() }).loadSecondTarget(), null);
   assert.equal(loadPage({ storage: makeStorage({}, { throws: true }) }).loadSecondTarget(), null);
+});
+
+test('E02-REQ-07: with no second target, render leaves the bottom panel alone', () => {
+  const { elements } = fakePanels();
+  const page = loadPage({ storage: makeStorage(), timeElement: fakeElement(), elements });
+  page.render(at(8, 0, 0));
+  assert.equal(elements.bottom.className, '');
 });
 
 test('E02-REQ-07: removing the second target clears its storage key', () => {
