@@ -44,7 +44,7 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 
 ## Decisions (from the user's answers at Checkpoint 1)
 
-- The second timer is turned on and off with an **Add second timer** button and a **Remove second timer** button. This supersedes E01-REQ-06's "only control is the target time input" for story 1; the E01-REQ-06 test now checks that the only controls are time inputs and those two buttons, with no start, pause, stop, or reset.
+- The second timer is turned on and off with one **Timer #2** toggle button, placed after Delete in the preset bar. Its label never changes; `aria-pressed` shows whether the second timer is on. This supersedes E01-REQ-06's "only control is the target time input" for story 1; the E01-REQ-06 test now checks that the only controls are time inputs and that one button, with no start, pause, stop, or reset.
 - Each panel has its own target input in its top-right corner.
 
 </frozen-after-approval>
