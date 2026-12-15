@@ -44,13 +44,6 @@
     line-height: 1;
     white-space: nowrap;
   }
-  .target-input {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    font: inherit;
-    font-size: 14px;
-  }
   .remove-second {
     position: absolute;
     top: 8px;
@@ -76,16 +69,17 @@
   }
   .preset-bar input, .preset-bar select { font: inherit; font-size: 14px; }
   .preset-name { flex: 1 1 0; min-width: 0; }
-  .bands {
+  .controls {
     position: absolute;
-    bottom: 8px;
+    top: 8px;
     right: 8px;
     display: flex;
     gap: 6px;
     font: inherit;
     font-size: 14px;
   }
-  .bands input { width: 3.5em; font: inherit; }
+  .controls input { font: inherit; }
+  .controls .bands { width: 3.5em; }
 </style>
 </head>
 <body>
@@ -95,20 +89,20 @@
 </div>
 <div id="top" class="panel">
   <div id="time" class="time">0:00:00</div>
-  <input id="target-input" class="target-input" type="time" aria-label="Target time, top timer">
-  <div class="bands">
-    <input id="yellow-input" type="text" inputmode="numeric" aria-label="Yellow minutes, top timer">
-    <input id="red-input" type="text" inputmode="numeric" aria-label="Red minutes, top timer">
+  <div class="controls">
+    <input id="target-input" type="time" aria-label="Target time, top timer">
+    <input id="yellow-input" class="bands" type="text" inputmode="numeric" aria-label="Yellow minutes, top timer">
+    <input id="red-input" class="bands" type="text" inputmode="numeric" aria-label="Red minutes, top timer">
   </div>
 </div>
 <div id="bottom" class="panel" hidden>
   <div id="time-2" class="time">0:00:00</div>
-  <input id="target-input-2" class="target-input" type="time" aria-label="Target time, bottom timer">
-  <button id="remove-second" class="remove-second" type="button">Remove second timer</button>
-  <div class="bands">
-    <input id="yellow-input-2" type="text" inputmode="numeric" aria-label="Yellow minutes, bottom timer">
-    <input id="red-input-2" type="text" inputmode="numeric" aria-label="Red minutes, bottom timer">
+  <div class="controls">
+    <input id="target-input-2" type="time" aria-label="Target time, bottom timer">
+    <input id="yellow-input-2" class="bands" type="text" inputmode="numeric" aria-label="Yellow minutes, bottom timer">
+    <input id="red-input-2" class="bands" type="text" inputmode="numeric" aria-label="Red minutes, bottom timer">
   </div>
+  <button id="remove-second" class="remove-second" type="button">Remove second timer</button>
 </div>
 <button id="add-second" class="add-second" type="button">Add second timer</button>
 <script>
