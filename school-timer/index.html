@@ -51,39 +51,16 @@
     font: inherit;
     font-size: 14px;
   }
-  .remove-second {
+  .remove-second, .add-second {
     position: absolute;
     top: 8px;
     left: 8px;
     font: inherit;
     font-size: 14px;
   }
-  .presets {
-    flex: 0 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 6px;
-    background: #333;
-    color: #fff;
-  }
-  .presets input, .presets select, .presets button {
-    font: inherit;
-    font-size: 16px;
-  }
-  #preset-text { flex: 1 1 200px; min-width: 0; }
-  .preset-error { flex: 1 0 100%; color: #ffeb3b; min-height: 1em; }
 </style>
 </head>
 <body>
-<div id="presets" class="presets">
-  <input id="preset-text" type="text" aria-label="Preset text, for example Bedtime / 21:00,30,1" placeholder="Bedtime / 21:00,30,1">
-  <button id="add-preset" type="button">Add preset</button>
-  <select id="preset-select" aria-label="Choose a preset"></select>
-  <button id="add-second" type="button">Add second timer</button>
-  <span id="preset-error" class="preset-error" role="alert"></span>
-</div>
 <div id="top" class="panel">
   <div id="time" class="time">0:00:00</div>
   <input id="target-input" class="target-input" type="time" aria-label="Target time, top timer">
@@ -93,6 +70,7 @@
   <input id="target-input-2" class="target-input" type="time" aria-label="Target time, bottom timer">
   <button id="remove-second" class="remove-second" type="button">Remove second timer</button>
 </div>
+<button id="add-second" class="add-second" type="button">Add second timer</button>
 <script>
   var DEFAULT_TARGET = { hour: 8, minute: 30 };
   var TARGET_KEY = 'schoolTimer.target';
@@ -159,16 +137,10 @@
     return sign + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
 
-  var DEFAULT_YELLOW = 10;
-  var DEFAULT_RED = 5;
-
-  // yellowMin and redMin are whole minutes; omitted values use the defaults.
-  function bandFor(diffMs, yellowMin, redMin) {
-    var yellow = yellowMin === undefined ? DEFAULT_YELLOW : yellowMin;
-    var red = redMin === undefined ? DEFAULT_RED : redMin;
+  function bandFor(diffMs) {
     if (diffMs <= 0) return 'late';
-    if (diffMs >= yellow * MINUTE_MS) return 'green';
-    if (diffMs >= red * MINUTE_MS) return 'yellow';
+    if (diffMs >= 10 * MINUTE_MS) return 'green';
+    if (diffMs >= 5 * MINUTE_MS) return 'yellow';
     return 'red';
   }
 
@@ -200,179 +172,20 @@
       (target.minute < 10 ? '0' : '') + target.minute;
   }
 
-  function renderPanel(panelEl, timeEl, target, now, bands) {
+  function renderPanel(panelEl, timeEl, target, now) {
     var end = targetFor(now, target.hour, target.minute);
     var diff = end.getTime() - now.getTime();
     timeEl.textContent = formatRemaining(diff);
-    panelEl.className = 'panel ' + bandFor(diff, bands.yellow, bands.red);
-  }
-
-  var PRESETS_KEY = 'schoolTimer.presets';
-  var BANDS_KEY = 'schoolTimer.bands';
-  var SHOWN_KEY = 'schoolTimer.secondShown';
-
-  // Parses one timer: HH:MM, HH:MM,yellow, or HH:MM,yellow,red.
-  function parseTimerSpec(segment) {
-    var parts = segment.split(',').map(function (p) { return p.trim(); });
-    var m = /^(\d{1,2}):(\d{2})$/.exec(parts[0]);
-    if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) {
-      return { error: '"' + parts[0] + '" is not a valid time. Use HH:MM.' };
-    }
-    if (parts.length > 3) {
-      return { error: '"' + segment + '" has too many values. Use HH:MM,yellow,red.' };
-    }
-    for (var i = 1; i < parts.length; i++) {
-      if (!/^\d+$/.test(parts[i])) {
-        return { error: '"' + parts[i] + '" is not a whole number of minutes.' };
-      }
-    }
-    var yellow = parts.length > 1 ? Number(parts[1]) : DEFAULT_YELLOW;
-    var red = parts.length > 2 ? Number(parts[2]) : DEFAULT_RED;
-    if (yellow < red) {
-      return { error: 'Yellow (' + yellow + ') must be at least red (' + red + ') minutes.' };
-    }
-    return { hour: Number(m[1]), minute: Number(m[2]), yellow: yellow, red: red };
-  }
-
-  // Returns { name, timers } with one or two timers, or { error } naming the problem.
-  function parsePreset(text) {
-    var typed = String(text).trim();
-    if (!typed) return { error: 'Type a preset, such as 08:30.' };
-    var segments = typed.split('/').map(function (s) { return s.trim(); });
-    var name = null;
-    if (!/^\d{1,2}:/.test(segments[0])) {
-      name = segments.shift();
-      if (!name) return { error: 'The preset name is empty.' };
-    }
-    if (segments.length === 0) return { error: 'Add at least one timer time, such as 08:30.' };
-    if (segments.length > 2) return { error: 'A preset can have at most two timers.' };
-    var timers = [];
-    for (var i = 0; i < segments.length; i++) {
-      var timer = parseTimerSpec(segments[i]);
-      if (timer.error) return timer;
-      timers.push(timer);
-    }
-    return { name: name, timers: timers };
-  }
-
-  function presetLabel(preset) {
-    if (preset.name) return preset.name;
-    return preset.timers.map(function (t) { return formatTarget(t); }).join(' / ');
-  }
-
-  function loadPresets() {
-    try {
-      var stored = JSON.parse(localStorage.getItem(PRESETS_KEY));
-      return Array.isArray(stored) ? stored : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function savePresets(list) {
-    try {
-      localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
-    } catch (e) {
-      // Storage unavailable: the presets still apply for this page view.
-    }
-  }
-
-  function defaultBands() {
-    return { yellow: DEFAULT_YELLOW, red: DEFAULT_RED };
-  }
-
-  function validBands(b) {
-    if (b && Number.isInteger(b.yellow) && Number.isInteger(b.red) && b.red >= 0 && b.yellow >= b.red) {
-      return { yellow: b.yellow, red: b.red };
-    }
-    return defaultBands();
-  }
-
-  // Thresholds for [first timer, second timer].
-  function loadBands() {
-    try {
-      var stored = JSON.parse(localStorage.getItem(BANDS_KEY));
-      if (Array.isArray(stored)) return [validBands(stored[0]), validBands(stored[1])];
-    } catch (e) {
-      // Fall through to the defaults.
-    }
-    return [defaultBands(), defaultBands()];
-  }
-
-  function saveBands(bands) {
-    try {
-      localStorage.setItem(BANDS_KEY, JSON.stringify(bands));
-    } catch (e) {
-      // Storage unavailable: the thresholds still apply for this page view.
-    }
-  }
-
-  // Without a saved flag, the second timer is shown when it has a target.
-  function loadSecondShown(hasSecond) {
-    try {
-      var stored = localStorage.getItem(SHOWN_KEY);
-      if (stored !== null) return stored === '1';
-    } catch (e) {
-      // Fall through to the default.
-    }
-    return hasSecond;
-  }
-
-  function saveSecondShown(on) {
-    try {
-      localStorage.setItem(SHOWN_KEY, on ? '1' : '0');
-    } catch (e) {
-      // Storage unavailable: the visibility still applies for this page view.
-    }
+    panelEl.className = 'panel ' + bandFor(diff);
   }
 
   var currentTarget = loadTarget();
   var secondTarget = loadSecondTarget();
-  var secondShown = loadSecondShown(secondTarget !== null);
-  var bands = loadBands();
-  var presets = loadPresets();
-
-  function setSecondShown(on) {
-    secondShown = on;
-    saveSecondShown(on);
-  }
-
-  // Loads a preset's timers and thresholds. A one-timer preset hides the second
-  // timer but keeps its stored target.
-  function applyPreset(preset) {
-    var first = preset.timers[0];
-    var second = preset.timers[1];
-    currentTarget = { hour: first.hour, minute: first.minute };
-    saveTarget(currentTarget);
-    bands[0] = { yellow: first.yellow, red: first.red };
-    if (second) {
-      secondTarget = { hour: second.hour, minute: second.minute };
-      saveSecondTarget(secondTarget);
-      bands[1] = { yellow: second.yellow, red: second.red };
-    }
-    saveBands(bands);
-    setSecondShown(!!second);
-  }
-
-  // Adds a preset, replacing an existing preset with the same name.
-  function addPreset(parsed) {
-    var entry = { name: parsed.name, timers: parsed.timers };
-    var index = -1;
-    for (var i = 0; entry.name !== null && i < presets.length; i++) {
-      if (presets[i].name === entry.name) index = i;
-    }
-    if (index >= 0) {
-      presets[index] = entry;
-    } else {
-      presets.push(entry);
-    }
-    savePresets(presets);
-  }
 
   function render(now) {
-    renderPanel(document.getElementById('top'), document.getElementById('time'), currentTarget, now, bands[0]);
-    if (secondShown && secondTarget) {
-      renderPanel(document.getElementById('bottom'), document.getElementById('time-2'), secondTarget, now, bands[1]);
+    renderPanel(document.getElementById('top'), document.getElementById('time'), currentTarget, now);
+    if (secondTarget) {
+      renderPanel(document.getElementById('bottom'), document.getElementById('time-2'), secondTarget, now);
     }
   }
 
@@ -382,32 +195,13 @@
     var bottomPanel = document.getElementById('bottom');
     var addButton = document.getElementById('add-second');
     var removeButton = document.getElementById('remove-second');
-    var presetText = document.getElementById('preset-text');
-    var addPresetButton = document.getElementById('add-preset');
-    var presetSelect = document.getElementById('preset-select');
-    var presetError = document.getElementById('preset-error');
 
-    function refreshControls() {
-      targetInput.value = formatTarget(currentTarget);
-      if (secondTarget) secondInput.value = formatTarget(secondTarget);
-      bottomPanel.hidden = !secondShown;
-      addButton.hidden = secondShown;
-      render(new Date());
+    function showSecond(on) {
+      bottomPanel.hidden = !on;
+      addButton.hidden = on;
     }
 
-    function refreshPresetOptions() {
-      presetSelect.innerHTML = '';
-      var placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = 'Choose a preset';
-      presetSelect.appendChild(placeholder);
-      presets.forEach(function (preset, i) {
-        var option = document.createElement('option');
-        option.value = String(i);
-        option.textContent = presetLabel(preset);
-        presetSelect.appendChild(option);
-      });
-    }
+    targetInput.value = formatTarget(currentTarget);
     targetInput.addEventListener('change', function () {
       var target = parseTarget(targetInput.value);
       if (!target) return;
@@ -427,40 +221,21 @@
     addButton.addEventListener('click', function () {
       secondTarget = { hour: currentTarget.hour, minute: currentTarget.minute };
       saveSecondTarget(secondTarget);
-      bands[1] = { yellow: bands[0].yellow, red: bands[0].red };
-      saveBands(bands);
-      setSecondShown(true);
-      refreshControls();
+      secondInput.value = formatTarget(secondTarget);
+      showSecond(true);
+      render(new Date());
     });
 
     removeButton.addEventListener('click', function () {
       secondTarget = null;
       saveSecondTarget(null);
-      setSecondShown(false);
-      refreshControls();
+      showSecond(false);
+      render(new Date());
     });
 
-    presetSelect.addEventListener('change', function () {
-      if (presetSelect.value === '') return;
-      applyPreset(presets[Number(presetSelect.value)]);
-      presetSelect.value = '';
-      refreshControls();
-    });
-
-    addPresetButton.addEventListener('click', function () {
-      var parsed = parsePreset(presetText.value);
-      if (parsed.error) {
-        presetError.textContent = parsed.error;
-        return;
-      }
-      presetError.textContent = '';
-      addPreset(parsed);
-      presetText.value = '';
-      refreshPresetOptions();
-    });
-
-    refreshControls();
-    refreshPresetOptions();
+    showSecond(!!secondTarget);
+    if (secondTarget) secondInput.value = formatTarget(secondTarget);
+    render(new Date());
     setInterval(function () { render(new Date()); }, 1000);
   }
 </script>

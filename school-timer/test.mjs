@@ -14,7 +14,6 @@ const fakeElement = () => ({
   className: '',
   value: '',
   addEventListener() {},
-  appendChild() {},
   focus() {},
 });
 
@@ -48,7 +47,6 @@ const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} }
   const ctx = vm.createContext({
     document: {
       body: fakeElement(),
-      createElement: () => fakeElement(),
       getElementById: (id) => {
         if (id === 'time') return timeElement;
         return id in elements ? elements[id] : fakeElement();
@@ -59,7 +57,7 @@ const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} }
   });
   vm.runInContext(
     script +
-      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, parsePreset, applyPreset, addPreset, DEFAULT_TARGET };',
+      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, DEFAULT_TARGET };',
     ctx,
   );
   return ctx.api;
@@ -103,14 +101,12 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
   assert.equal(readingAt(at(8, 30, 0)), '0:00:00');
 });
 
-test('E01-REQ-06: controls are time inputs, the preset text box and selector, and buttons with no start/pause/stop/reset', () => {
+test('E01-REQ-06: controls are time inputs and the add/remove second timer buttons only', () => {
   const buttons = html.match(/<button[^>]*>[^<]*<\/button>/gi) ?? [];
-  assert.equal(buttons.length, 3);
-  for (const b of buttons) assert.doesNotMatch(b, /\b(start|pause|stop|reset)\b/i);
-  for (const input of html.match(/<input[^>]*>/gi)) assert.match(input, /type="time"|id="preset-text"/);
-  assert.equal((html.match(/<select[\s>]/gi) ?? []).length, 1);
-  assert.match(html, /<select id="preset-select"/);
-  assert.doesNotMatch(html, /<(textarea|a)[\s>]/i);
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) assert.doesNotMatch(b, /start|pause|stop|reset/i);
+  for (const input of html.match(/<input[^>]*>/gi)) assert.match(input, /type="time"/);
+  assert.doesNotMatch(html, /<(select|textarea|a)[\s>]/i);
   assert.doesNotMatch(html, /https?:\/\//);
 });
 
@@ -208,90 +204,4 @@ test('E02-REQ-07: removing the second target clears its storage key', () => {
   loadPage({ storage }).saveSecondTarget(null);
   assert.equal('schoolTimer.target2' in storage.data, false);
   assert.doesNotThrow(() => loadPage({ storage: makeStorage({}, { throws: true }) }).saveSecondTarget(null));
-});
-
-test('E02-REQ-09: an unnamed single timer gets default thresholds', () => {
-  const { parsePreset } = loadPage();
-  const preset = parsePreset('8:30');
-  assert.equal(preset.name, null);
-  assert.equal(JSON.stringify(preset.timers), '[{"hour":8,"minute":30,"yellow":10,"red":5}]');
-});
-
-test('E02-REQ-09 and E02-REQ-11: a named two-timer preset fills an omitted red value', () => {
-  const { parsePreset } = loadPage();
-  const preset = parsePreset('Bedtime / 21:00,30 / 21:30,15,1');
-  assert.equal(preset.name, 'Bedtime');
-  assert.equal(
-    JSON.stringify(preset.timers),
-    '[{"hour":21,"minute":0,"yellow":30,"red":5},{"hour":21,"minute":30,"yellow":15,"red":1}]',
-  );
-});
-
-test('E02-REQ-12: invalid preset text is refused with an error and no timers', () => {
-  const { parsePreset } = loadPage();
-  for (const bad of [
-    'Bedtime / 21:60',
-    'Bedtime / 21:00,30.5,1',
-    'Bedtime / 21:00,3,5',
-    'A / 08:00 / 09:00 / 10:00',
-    '21:00,abc',
-    'Bedtime',
-    '   ',
-  ]) {
-    const result = parsePreset(bad);
-    assert.ok(result.error, `expected an error for ${JSON.stringify(bad)}`);
-    assert.equal(result.timers, undefined);
-  }
-});
-
-test('E02-REQ-05: bandFor uses the given yellow and red minutes', () => {
-  const min = 60 * 1000;
-  assert.equal(bandFor(20 * min, 30, 1), 'yellow');
-  assert.equal(bandFor(30 * min, 30, 1), 'green');
-  assert.equal(bandFor(0.5 * min, 30, 1), 'red');
-});
-
-test('E02-REQ-13: a one-timer preset hides the second timer and keeps its stored target', () => {
-  const storage = makeStorage({ 'schoolTimer.target2': '09:45', 'schoolTimer.secondShown': '1' });
-  const page = loadPage({ storage });
-  page.applyPreset(page.parsePreset('8:30'));
-  assert.equal(storage.data['schoolTimer.secondShown'], '0');
-  assert.equal(storage.data['schoolTimer.target2'], '09:45');
-  assert.equal(storage.data['schoolTimer.target'], '08:30');
-});
-
-test('E02-REQ-10 and E02-REQ-06: a two-timer preset sets both timers and survives a reload', () => {
-  const storage = makeStorage();
-  const page = loadPage({ storage });
-  page.applyPreset(page.parsePreset('Bedtime / 21:00,30,1 / 21:30,15,1'));
-  assert.equal(storage.data['schoolTimer.target'], '21:00');
-  assert.equal(storage.data['schoolTimer.target2'], '21:30');
-  assert.equal(storage.data['schoolTimer.secondShown'], '1');
-  assert.equal(
-    storage.data['schoolTimer.bands'],
-    '[{"yellow":30,"red":1},{"yellow":15,"red":1}]',
-  );
-
-  const top = fakeElement();
-  const bottom = fakeElement();
-  const reloaded = loadPage({
-    storage,
-    timeElement: fakeElement(),
-    elements: { top, bottom, 'time-2': fakeElement() },
-  });
-  reloaded.render(at(20, 50, 0));
-  assert.equal(top.className, 'panel yellow');
-  assert.equal(bottom.className, 'panel green');
-});
-
-test('E02-REQ-09: a typed name that already exists replaces that preset; an unnamed one is added', () => {
-  const storage = makeStorage();
-  const page = loadPage({ storage });
-  page.addPreset(page.parsePreset('Bedtime / 21:00'));
-  page.addPreset(page.parsePreset('Bedtime / 22:00'));
-  page.addPreset(page.parsePreset('8:30'));
-  const saved = JSON.parse(storage.data['schoolTimer.presets']);
-  assert.equal(saved.length, 2);
-  assert.equal(saved[0].timers[0].hour, 22);
-  assert.equal(saved[1].name, null);
 });
