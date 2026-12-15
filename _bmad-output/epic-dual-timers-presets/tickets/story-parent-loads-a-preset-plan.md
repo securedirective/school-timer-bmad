@@ -3,7 +3,7 @@ title: 'Parent selects a preset to load its timers'
 type: feature # feature | bugfix | refactor | chore
 ticket: '2'
 created: '2026-12-14'
-status: draft # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
+status: built # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: 'a0ee62940680974fc094e99913a6f6da4238bd20' # the commit the work starts from, set before any code change
 route: 'full' # oneshot | full — set by step-02
 route_source: 'auto' # pinned | auto — set with route by step-02
@@ -53,17 +53,17 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 
 ## Code Map
 
-- `school-timer/index.html` -- already built in `e6c5d57` on the typed-text design. Rework it: remove `parsePreset`, the typed-text path, and the "Add preset" button. Keep the per-timer thresholds, the defaults in `bandFor`, and the second-panel visibility flag. Add the name box and selector to the bar. The storage keys `schoolTimer.presets`, `schoolTimer.bands`, and `schoolTimer.secondShown` stay.
+- `school-timer/index.html` -- the story 1 build (`69a95f9`). The typed-text code from `e6c5d57` was reverted in `3da352c`, so there is nothing to remove. Add the preset bar (name box and selector), the threshold text boxes in each panel, and the load logic. Storage keys: `schoolTimer.presets` (JSON array), `schoolTimer.bands` (JSON, `{ top, second }` each `{ yellow, red }`), `schoolTimer.secondShown` (`'true'`/`'false'`), and `schoolTimer.selectedPreset` (name).
 - `school-timer/test.mjs` -- `loadPage` runs the page script in `vm` and exposes listed functions through `this.api`. Remove the `parsePreset` tests and the preset-text API. Seed presets through storage in the new tests. `makeStorage` supports `throws` for blocked storage.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `school-timer/index.html` -- remove the typed-text path (`parsePreset`, the text input handling, and the "Add preset" button) -- E02-REQ-08
-- [ ] `school-timer/index.html` -- show the preset selector and name box in the bar, and show the selected preset's name in the name box -- E02-REQ-08, E02-REQ-09
-- [ ] `school-timer/index.html` -- on selecting a preset, set each timer's target and thresholds, show or hide the second panel, and persist the loaded state -- E02-REQ-10, E02-REQ-13
-- [ ] `school-timer/index.html` -- default a missing yellow or red value to 10 and 5 minutes -- E02-REQ-11
-- [ ] `school-timer/test.mjs` -- replace the typed-text tests with tests for selecting a two-timer preset, a one-timer preset keeping the stored second target, missing thresholds defaulting, and the name box showing the selection -- E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-13
+- [x] `school-timer/index.html` -- remove the typed-text path (`parsePreset`, the text input handling, and the "Add preset" button) -- E02-REQ-08
+- [x] `school-timer/index.html` -- show the preset selector and name box in the bar, and show the selected preset's name in the name box -- E02-REQ-08, E02-REQ-09
+- [x] `school-timer/index.html` -- on selecting a preset, set each timer's target and thresholds, show or hide the second panel, and persist the loaded state -- E02-REQ-10, E02-REQ-13
+- [x] `school-timer/index.html` -- default a missing yellow or red value to 10 and 5 minutes -- E02-REQ-11
+- [x] `school-timer/test.mjs` -- replace the typed-text tests with tests for selecting a two-timer preset, a one-timer preset keeping the stored second target, missing thresholds defaulting, and the name box showing the selection -- E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-13
 
 **Acceptance Criteria:**
 - E02-REQ-05: WHILE a timer runs, the page shall use that timer's yellow and red thresholds for its colour bands.
@@ -75,12 +75,12 @@ context: ['_bmad-output/epic-dual-timers-presets/epic-dual-timers-presets.md', '
 
 ## Design Notes
 
-Keep `targetFor`, `formatRemaining`, `parseTarget`, and `loadTarget` unchanged. Presets are stored as one JSON array of `{ name, timers }`, where each timer is `{ hour, minute, yellow, red }`. The selector lists the preset names, and selecting one loads it. A one-timer preset sets the visibility flag false, and the stored `schoolTimer.target2` stays. Story 3 adds saving and deleting. A timer's thresholds come from the loaded preset, or the 10/5 defaults. See the open questions in the epic.
+Keep `targetFor`, `formatRemaining`, `parseTarget`, and `loadTarget` unchanged. The selected preset name is kept in `schoolTimer.selectedPreset`. Presets are stored as one JSON array of `{ name, timers }`, where each timer is `{ hour, minute, yellow, red }`. The selector lists the preset names, and selecting one loads it. A one-timer preset sets the visibility flag false, and the stored `schoolTimer.target2` stays. Story 3 adds saving and deleting. A timer's thresholds come from the loaded preset, or the 10/5 defaults. See the open questions in the epic.
 
 ## Verification
 
 **Commands:**
-- `node --test school-timer/test.mjs` -- expected: all tests pass (17 at baseline, plus the new cases)
+- `node --test school-timer/test.mjs` -- expected: all tests pass (26 at this story)
 
 **Manual checks (if no CLI):**
 - On the Android phone and the iPad, select a two-timer preset and check two timers with its targets and thresholds, and that its name shows in the name box. Select a one-timer preset and check the second panel hides.

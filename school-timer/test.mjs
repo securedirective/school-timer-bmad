@@ -14,6 +14,7 @@ const fakeElement = () => ({
   className: '',
   value: '',
   addEventListener() {},
+  appendChild() {},
   focus() {},
 });
 
@@ -52,13 +53,14 @@ const loadPage = ({ storage = makeStorage(), timeElement = null, elements = {} }
         if (id === 'time') return timeElement;
         return id in elements ? elements[id] : fakeElement();
       },
+      createElement: () => fakeElement(),
     },
     localStorage: storage,
     setInterval: () => 0,
   });
   vm.runInContext(
     script +
-      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, DEFAULT_TARGET };',
+      '\n;this.api = { targetFor, formatRemaining, bandFor, render, parseTarget, parseMinutes, loadTarget, saveTarget, loadSecondTarget, saveSecondTarget, loadBands, saveBands, loadPresets, selectPreset, syncControls, DEFAULT_TARGET };',
     ctx,
   );
   return ctx.api;
@@ -102,12 +104,11 @@ test('E01-REQ-05: reaching the target shows 0:00:00', () => {
   assert.equal(readingAt(at(8, 30, 0)), '0:00:00');
 });
 
-test('E01-REQ-06: controls are time inputs and the add/remove second timer buttons only', () => {
+test('E01-REQ-06: no start, pause, stop, or reset controls', () => {
   const buttons = html.match(/<button[^>]*>[^<]*<\/button>/gi) ?? [];
   assert.equal(buttons.length, 2);
   for (const b of buttons) assert.doesNotMatch(b, /start|pause|stop|reset/i);
-  for (const input of html.match(/<input[^>]*>/gi)) assert.match(input, /type="time"/);
-  assert.doesNotMatch(html, /<(select|textarea|a)[\s>]/i);
+  assert.doesNotMatch(html, /<(textarea|a)[\s>]/i);
   assert.doesNotMatch(html, /https?:\/\//);
 });
 
@@ -214,4 +215,94 @@ test('E02-REQ-07: removing the second target clears its storage key', () => {
   loadPage({ storage }).saveSecondTarget(null);
   assert.equal('schoolTimer.target2' in storage.data, false);
   assert.doesNotThrow(() => loadPage({ storage: makeStorage({}, { throws: true }) }).saveSecondTarget(null));
+});
+
+const MIN = 60000;
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const twoTimerPreset = {
+  name: 'Winter',
+  timers: [
+    { hour: 8, minute: 30, yellow: 15, red: 5 },
+    { hour: 9, minute: 0 },
+  ],
+};
+const oneTimerPreset = { name: 'Short', timers: [{ hour: 7, minute: 45, yellow: 20, red: 8 }] };
+const presetStorage = (extra = {}) =>
+  makeStorage({
+    'schoolTimer.presets': JSON.stringify([twoTimerPreset, oneTimerPreset]),
+    ...extra,
+  });
+
+test('E02-REQ-11: parseMinutes accepts whole minutes and rejects anything else', () => {
+  const { parseMinutes } = loadPage();
+  assert.equal(parseMinutes('10'), 10);
+  assert.equal(parseMinutes(' 0 '), 0);
+  assert.equal(parseMinutes('1.5'), null);
+  assert.equal(parseMinutes('-3'), null);
+  assert.equal(parseMinutes(''), null);
+  assert.equal(parseMinutes('1000'), null);
+});
+
+test('E02-REQ-11: bands default to 10 and 5 minutes when nothing valid is stored', () => {
+  const page = loadPage({ storage: makeStorage({ 'schoolTimer.bands': '{"top":{"yellow":"x"}}' }) });
+  const bands = page.loadBands();
+  assert.deepEqual(plain(bands.top), { yellow: 10, red: 5 });
+  assert.deepEqual(plain(bands.second), { yellow: 10, red: 5 });
+});
+
+test('E02-REQ-11: bandFor uses custom thresholds in whole minutes', () => {
+  assert.equal(bandFor(12 * MIN, 15, 5), 'yellow');
+  assert.equal(bandFor(4 * MIN, 15, 5), 'red');
+  assert.equal(bandFor(15 * MIN, 15, 5), 'green');
+});
+
+test('E02-REQ-08: selecting a two-timer preset loads both timers, thresholds, and shows the second', () => {
+  const storage = presetStorage();
+  const page = loadPage({ storage, timeElement: fakeElement() });
+  assert.equal(page.selectPreset('Winter'), true);
+  assert.equal(storage.data['schoolTimer.target'], '08:30');
+  assert.equal(storage.data['schoolTimer.target2'], '09:00');
+  assert.equal(storage.data['schoolTimer.secondShown'], 'true');
+  assert.equal(storage.data['schoolTimer.selectedPreset'], 'Winter');
+  assert.deepEqual(plain(page.loadBands().top), { yellow: 15, red: 5 });
+  assert.deepEqual(plain(page.loadBands().second), { yellow: 10, red: 5 });
+});
+
+test('E02-REQ-08: selecting a one-timer preset hides the second timer but keeps its stored target', () => {
+  const storage = presetStorage({ 'schoolTimer.target2': '09:45', 'schoolTimer.secondShown': 'true' });
+  loadPage({ storage, timeElement: fakeElement() }).selectPreset('Short');
+  assert.equal(storage.data['schoolTimer.target'], '07:45');
+  assert.equal(storage.data['schoolTimer.secondShown'], 'false');
+  assert.equal(storage.data['schoolTimer.target2'], '09:45');
+});
+
+test('E02-REQ-08: an unknown preset name is rejected and leaves storage unchanged', () => {
+  const storage = presetStorage({ 'schoolTimer.target': '08:30' });
+  assert.equal(loadPage({ storage }).selectPreset('Missing'), false);
+  assert.equal(storage.data['schoolTimer.target'], '08:30');
+  assert.equal('schoolTimer.selectedPreset' in storage.data, false);
+});
+
+test('E02-REQ-08: malformed presets are dropped when loading', () => {
+  const storage = makeStorage({
+    'schoolTimer.presets': JSON.stringify([
+      { name: '', timers: [{ hour: 8, minute: 0 }] },
+      { name: 'Three', timers: [{ hour: 8, minute: 0 }, { hour: 9, minute: 0 }, { hour: 10, minute: 0 }] },
+      { name: 'BadTime', timers: [{ hour: 25, minute: 0 }] },
+      { name: 'Good', timers: [{ hour: 8, minute: 0 }] },
+    ]),
+  });
+  assert.deepEqual(plain(loadPage({ storage }).loadPresets().map((p) => p.name)), ['Good']);
+  assert.deepEqual(plain(loadPage({ storage: makeStorage({ 'schoolTimer.presets': 'nope' }) }).loadPresets()), []);
+});
+
+test('E02-REQ-08: the name box shows the selected preset and clears with an empty selection', () => {
+  const nameBox = fakeElement();
+  const storage = presetStorage({ 'schoolTimer.selectedPreset': 'Winter' });
+  const page = loadPage({ storage, elements: { 'preset-name': nameBox } });
+  page.syncControls();
+  assert.equal(nameBox.value, 'Winter');
+  page.selectPreset('');
+  assert.equal(nameBox.value, '');
+  assert.equal(storage.data['schoolTimer.selectedPreset'], '');
 });
