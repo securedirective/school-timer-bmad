@@ -90,3 +90,6 @@ None. This is a personal prototype with no measured target.
 - Decision: 2026-12-14, thresholds are whole minutes, and yellow must be greater than or equal to red. A preset with yellow below red is refused (E02-REQ-12). Confirmed by the user.
 - Decision: 2026-12-14, the page is built on the existing `school-timer/index.html`. Confirmed by the user.
 - Decision: 2026-12-14, the preset selector shows the preset name, and an unnamed preset appears by its time text. Confirmed by the user.
+- Decision: 2026-12-14, preset text is submitted with an explicit "Add preset" button. Text that fails validation creates no preset, and the page names the problem (E02-REQ-12). Confirmed by the user.
+- Decision: 2026-12-14, typed presets persist across reloads from story 2, using browser storage (INV-2). Confirmed by the user.
+- Decision: 2026-12-14, a typed preset whose name matches an existing preset replaces it. Confirmed by the user.
